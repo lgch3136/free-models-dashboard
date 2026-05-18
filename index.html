@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Models Dashboard</title>
+<style>
+/* ── Reset & Base ── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  background: #0d1117; color: #c9d1d9; line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── Header ── */
+header {
+  background: #161b22; border-bottom: 1px solid #30363d;
+  padding: 16px 24px; position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+header h1 { font-size: 20px; color: #58a6ff; white-space: nowrap; }
+.header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn {
+  padding: 6px 14px; border: 1px solid #30363d; border-radius: 6px;
+  background: #21262d; color: #c9d1d9; cursor: pointer; font-size: 13px;
+  transition: background .15s, border-color .15s; white-space: nowrap;
+}
+.btn:hover { background: #30363d; border-color: #484f58; }
+.btn-primary { background: #238636; border-color: #2ea043; color: #fff; }
+.btn-primary:hover { background: #2ea043; }
+.btn-sm { padding: 3px 8px; font-size: 11px; }
+.btn-copy { color: #7ee787; border-color: #238636; }
+.btn-copy:hover { background: #1a3a2a; }
+.btn-hermes { color: #d2a8ff; border-color: #6e40c9; }
+.btn-hermes:hover { background: #2a1a3a; }
+.btn-danger { color: #f85149; border-color: #da3633; }
+.btn-danger:hover { background: #3a1a1a; }
+
+/* ── Token Section ── */
+.token-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 24px; background: #161b22; border-bottom: 1px solid #30363d;
+}
+.token-bar label { font-size: 13px; color: #8b949e; white-space: nowrap; }
+.token-bar input {
+  flex: 1; max-width: 480px; padding: 5px 10px; border: 1px solid #30363d;
+  border-radius: 6px; background: #0d1117; color: #c9d1d9; font-size: 12px;
+  font-family: monospace;
+}
+.token-bar input::placeholder { color: #484f58; }
+.token-status { font-size: 12px; padding: 2px 8px; border-radius: 10px; }
+.token-status.ok { background: #1a3a2a; color: #7ee787; }
+.token-status.missing { background: #3a1a1a; color: #f85149; }
+.token-status.loading { background: #2a2a1a; color: #d2a8ff; }
+
+/* ── Stats ── */
+.stats {
+  display: flex; gap: 16px; padding: 12px 24px;
+  flex-wrap: wrap;
+}
+.stat-card {
+  background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+  padding: 10px 16px; min-width: 120px;
+}
+.stat-card .stat-num { font-size: 24px; font-weight: 700; color: #58a6ff; }
+.stat-card .stat-label { font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: .5px; }
+.stat-card.free .stat-num { color: #7ee787; }
+
+/* ── Toolbar ── */
+.toolbar {
+  display: flex; gap: 10px; padding: 0 24px 12px; align-items: center; flex-wrap: wrap;
+}
+.search-box {
+  flex: 1; max-width: 360px; padding: 6px 12px; border: 1px solid #30363d;
+  border-radius: 6px; background: #0d1117; color: #c9d1d9; font-size: 13px;
+}
+.search-box::placeholder { color: #484f58; }
+.filter-group { display: flex; gap: 6px; }
+.filter-chip {
+  padding: 3px 10px; border-radius: 12px; border: 1px solid #30363d;
+  background: #21262d; color: #8b949e; font-size: 11px; cursor: pointer;
+  transition: all .15s;
+}
+.filter-chip.active { background: #1f6feb; border-color: #388bfd; color: #fff; }
+.filter-chip:hover:not(.active) { background: #30363d; }
+
+/* ── Table ── */
+.table-wrap { padding: 0 24px 24px; overflow-x: auto; }
+table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+}
+th {
+  text-align: left; background: #21262d; padding: 8px 10px;
+  border-bottom: 2px solid #30363d; color: #c9d1d9;
+  position: sticky; top: 0; cursor: pointer; user-select: none;
+  white-space: nowrap;
+}
+th:hover { background: #30363d; }
+th .sort-arrow { margin-left: 4px; color: #58a6ff; }
+td { padding: 7px 10px; border-bottom: 1px solid #21262d; vertical-align: middle; }
+tr:hover { background: #161b22; }
+.model-id { font-family: "SF Mono", "Fira Code", monospace; font-size: 12px; color: #7ee787; }
+.badge {
+  display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 10px;
+  font-weight: 600; text-transform: uppercase; letter-spacing: .5px;
+}
+.badge-free { background: #1a3a2a; color: #7ee787; }
+.badge-paid { background: #21262d; color: #8b949e; }
+.badge-nous { background: #2a1a3a; color: #d2a8ff; }
+.badge-or { background: #1a2a3a; color: #58a6ff; }
+.source-col { white-space: nowrap; }
+.actions-col { display: flex; gap: 4px; flex-wrap: wrap; }
+.score-bar {
+  display: inline-block; height: 6px; border-radius: 3px;
+  background: #58a6ff; vertical-align: middle; margin-right: 6px;
+}
+
+/* ── Loading ── */
+.spinner {
+  display: inline-block; width: 16px; height: 16px; border: 2px solid #30363d;
+  border-top-color: #58a6ff; border-radius: 50%; animation: spin .6s linear infinite;
+  margin-right: 8px; vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(13,17,23,.6); display: flex;
+  align-items: center; justify-content: center; z-index: 200;
+}
+.loading-box {
+  background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+  padding: 32px 48px; text-align: center;
+}
+.loading-box .spinner { width: 32px; height: 32px; border-width: 3px; display: block; margin: 0 auto 16px; }
+
+/* ── Toast ── */
+.toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 300; }
+.toast {
+  background: #238636; color: #fff; padding: 10px 18px; border-radius: 8px;
+  font-size: 13px; margin-top: 8px; animation: slideIn .2s ease;
+  box-shadow: 0 4px 12px rgba(0,0,0,.4);
+}
+.toast.error { background: #da3633; }
+@keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ── Empty / Error ── */
+.empty-state {
+  text-align: center; padding: 48px 24px; color: #484f58;
+}
+.empty-state h3 { font-size: 16px; margin-bottom: 8px; color: #8b949e; }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  header { padding: 12px 16px; }
+  header h1 { font-size: 16px; }
+  .stats { padding: 8px 16px; gap: 8px; }
+  .stat-card { padding: 8px 12px; min-width: 80px; }
+  .stat-card .stat-num { font-size: 18px; }
+  .toolbar { padding: 0 16px 8px; }
+  .table-wrap { padding: 0 8px 16px; }
+  td, th { padding: 5px 6px; font-size: 11px; }
+  .token-bar { padding: 8px 16px; flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <h1>🔮 Free Models Dashboard</h1>
+  <div class="header-actions">
+    <button class="btn btn-primary" onclick="refreshAll()" id="refreshBtn">
+      <span id="refreshIcon">🔄</span> Refresh
+    </button>
+    <button class="btn" onclick="toggleTokenBar()">🔑 Nous Token</button>
+    <a class="btn" href="https://github.com/lgch3136/free-models-dashboard" target="_blank" style="text-decoration:none">⭐ GitHub</a>
+  </div>
+</header>
+
+<!-- Token Bar -->
+<div class="token-bar" id="tokenBar" style="display:none">
+  <label for="tokenInput">Nous Portal Token:</label>
+  <input type="password" id="tokenInput" placeholder="Paste your Nous Portal access token...">
+  <button class="btn btn-sm" onclick="saveToken()">Save</button>
+  <button class="btn btn-sm" onclick="clearToken()">Clear</button>
+  <span class="token-status missing" id="tokenStatus">No token</span>
+</div>
+
+<!-- Stats -->
+<div class="stats" id="statsBar">
+  <div class="stat-card"><div class="stat-num" id="statTotal">—</div><div class="stat-label">Total Models</div></div>
+  <div class="stat-card free"><div class="stat-num" id="statFree">—</div><div class="stat-label">Free</div></div>
+  <div class="stat-card"><div class="stat-num" id="statNous">—</div><div class="stat-label">On Nous Portal</div></div>
+  <div class="stat-card"><div class="stat-num" id="statOrOnly">—</div><div class="stat-label">OpenRouter Only</div></div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <input type="text" class="search-box" id="searchInput" placeholder="Search models..." oninput="renderTable()">
+  <div class="filter-group">
+    <span class="filter-chip active" data-filter="all" onclick="setFilter('all', this)">All</span>
+    <span class="filter-chip" data-filter="free" onclick="setFilter('free', this)">Free</span>
+    <span class="filter-chip" data-filter="nous" onclick="setFilter('nous', this)">Nous Portal</span>
+    <span class="filter-chip" data-filter="or" onclick="setFilter('or', this)">OpenRouter Only</span>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+  <th onclick="sortBy('id')">Model ID <span class="sort-arrow" id="sort-id"></span></th>
+  <th onclick="sortBy('context')">Context <span class="sort-arrow" id="sort-context"></span></th>
+  <th onclick="sortBy('score')">Score <span class="sort-arrow" id="sort-score"></span></th>
+  <th>Free</th>
+  <th>Source</th>
+  <th>Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody">
+</tbody>
+</table>
+<div class="empty-state" id="emptyState">
+  <h3>No models loaded</h3>
+  <p>Click <strong>Refresh</strong> to fetch free models from OpenRouter</p>
+</div>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay" style="display:none">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <p id="loadingText">Fetching models...</p>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── State ──
+let allModels = [];
+let nousModelIds = new Set();
+let currentFilter = 'all';
+let currentSort = { field: 'free', asc: false }; // free first by default
+let nousToken = localStorage.getItem('nous_portal_token') || '';
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded', () => {
+  if (nousToken) {
+    document.getElementById('tokenInput').value = nousToken;
+    updateTokenStatus('ok', 'Token saved');
+  }
+  refreshAll();
+});
+
+// ── Token Management ──
+function toggleTokenBar() {
+  const bar = document.getElementById('tokenBar');
+  bar.style.display = bar.style.display === 'none' ? 'flex' : 'none';
+}
+
+function saveToken() {
+  const val = document.getElementById('tokenInput').value.trim();
+  if (val) {
+    nousToken = val;
+    localStorage.setItem('nous_portal_token', val);
+    updateTokenStatus('ok', 'Token saved');
+    refreshAll();
+  }
+}
+
+function clearToken() {
+  nousToken = '';
+  localStorage.removeItem('nous_portal_token');
+  document.getElementById('tokenInput').value = '';
+  updateTokenStatus('missing', 'No token');
+  nousModelIds.clear();
+  renderTable();
+}
+
+function updateTokenStatus(cls, text) {
+  const el = document.getElementById('tokenStatus');
+  el.className = 'token-status ' + cls;
+  el.textContent = text;
+}
+
+// ── Data Fetching ──
+async function refreshAll() {
+  showLoading('Fetching models from OpenRouter...');
+  allModels = [];
+  nousModelIds.clear();
+
+  try {
+    // Fetch OpenRouter models
+    const orResp = await fetch('https://openrouter.ai/api/v1/models');
+    const orData = await orResp.json();
+    const orModels = orData.data || [];
+
+    // Fetch Nous Portal models (if token)
+    if (nousToken) {
+      updateLoadingText('Fetching Nous Portal models...');
+      try {
+        const nousResp = await fetch('https://inference-api.nousresearch.com/v1/models', {
+          headers: { 'Authorization': `Bearer ${nousToken}` }
+        });
+        if (nousResp.ok) {
+          const nousData = await nousResp.json();
+          (nousData.data || []).forEach(m => nousModelIds.add(m.id));
+          updateTokenStatus('ok', `${nousModelIds.size} models`);
+        } else if (nousResp.status === 401) {
+          updateTokenStatus('missing', 'Token expired');
+        } else {
+          updateTokenStatus('missing', `Error ${nousResp.status}`);
+        }
+      } catch (e) {
+        updateTokenStatus('missing', 'Unreachable');
+      }
+    }
+
+    // Process models
+    for (const m of orModels) {
+      const pricing = m.pricing || {};
+      const isFree = parseFloat(pricing.prompt || -1) === 0 && parseFloat(pricing.completion || -1) === 0;
+      const mid = m.id || '';
+      const baseId = mid.replace(/:free$/, '');
+
+      // Check if on Nous Portal
+      const onNous = nousModelIds.has(mid) || nousModelIds.has(baseId);
+
+      // Check tool support (from architecture)
+      const arch = m.architecture || {};
+      const supportsTools = arch.support_tool_use !== false; // assume true if not specified
+
+      allModels.push({
+        id: mid,
+        name: m.name || mid,
+        context: m.context_length || 0,
+        architecture: arch.modality || '',
+        knowledgeCutoff: m.knowledge_cutoff || '',
+        description: (m.description || '').slice(0, 200),
+        topProvider: (m.top_provider || {}).name || '',
+        score: (m.top_provider || {}).sort_score || 0,
+        free: isFree,
+        onNous: onNous,
+        supportsTools: supportsTools,
+        created: m.created || 0,
+      });
+    }
+
+    // Sort: free first, then by score desc
+    allModels.sort((a, b) => {
+      if (a.free !== b.free) return b.free ? 1 : -1;
+      return b.score - a.score;
+    });
+
+    hideLoading();
+    renderTable();
+    toast(`Loaded ${allModels.length} models`, '');
+  } catch (e) {
+    hideLoading();
+    toast('Failed to fetch: ' + e.message, 'error');
+  }
+}
+
+// ── Rendering ──
+function renderTable() {
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+  let filtered = allModels;
+
+  // Filter
+  if (currentFilter === 'free') filtered = filtered.filter(m => m.free);
+  if (currentFilter === 'nous') filtered = filtered.filter(m => m.onNous);
+  if (currentFilter === 'or') filtered = filtered.filter(m => !m.onNous);
+
+  if (search) {
+    filtered = filtered.filter(m =>
+      m.id.toLowerCase().includes(search) ||
+      m.name.toLowerCase().includes(search) ||
+      (m.topProvider || '').toLowerCase().includes(search) ||
+      (m.description || '').toLowerCase().includes(search)
+    );
+  }
+
+  // Sort
+  const { field, asc } = currentSort;
+  filtered.sort((a, b) => {
+    if (field === 'free') {
+      if (a.free !== b.free) return asc ? (a.free ? 1 : -1) : (b.free ? 1 : -1);
+      return asc ? a.score - b.score : b.score - a.score;
+    }
+    let va, vb;
+    if (field === 'id') { va = a.id.toLowerCase(); vb = b.id.toLowerCase(); }
+    else if (field === 'context') { va = a.context; vb = b.context; }
+    else if (field === 'score') { va = a.score; vb = b.score; }
+    else { va = a.id; vb = b.id; }
+    if (va < vb) return asc ? -1 : 1;
+    if (va > vb) return asc ? 1 : -1;
+    return 0;
+  });
+
+  // Update sort arrows
+  document.querySelectorAll('.sort-arrow').forEach(el => el.textContent = '');
+  const arrow = document.getElementById('sort-' + field);
+  if (arrow) arrow.textContent = asc ? '▲' : '▼';
+
+  // Render table
+  const tbody = document.getElementById('tableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    document.getElementById('emptyState').style.display = 'block';
+  } else {
+    document.getElementById('emptyState').style.display = 'none';
+    tbody.innerHTML = filtered.map(m => `
+      <tr>
+        <td><span class="model-id" title="${esc(m.description || '')}">${esc(m.id)}</span></td>
+        <td>${fmtContext(m.context)}</td>
+        <td>${m.score ? `<span class="score-bar" style="width:${Math.min(m.score * 8, 60)}px"></span>${m.score.toFixed(1)}` : '—'}</td>
+        <td>${m.free ? '<span class="badge badge-free">FREE</span>' : '<span class="badge badge-paid">PAID</span>'}</td>
+        <td class="source-col">
+          ${m.onNous ? '<span class="badge badge-nous">Nous</span>' : ''}
+          <span class="badge badge-or">OR</span>
+        </td>
+        <td class="actions-col">
+          <button class="btn btn-sm btn-copy" onclick="copyId('${esc(m.id)}')" title="Copy model ID">📋 Copy</button>
+          <button class="btn btn-sm btn-hermes" onclick="copyHermes('${esc(m.id)}')" title="Copy Hermes switch command">🔄 Switch</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  // Update stats
+  const free = allModels.filter(m => m.free).length;
+  const onNous = allModels.filter(m => m.onNous).length;
+  const orOnly = allModels.filter(m => !m.onNous).length;
+  document.getElementById('statTotal').textContent = allModels.length;
+  document.getElementById('statFree').textContent = free;
+  document.getElementById('statNous').textContent = onNous;
+  document.getElementById('statOrOnly').textContent = orOnly;
+}
+
+// ── Helpers ──
+function esc(s) { return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function fmtContext(n) {
+  if (!n) return '—';
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+  if (n >= 1000) return Math.round(n / 1000) + 'K';
+  return String(n);
+}
+
+function copyId(id) {
+  navigator.clipboard.writeText(id).then(() => toast('Copied: ' + id)).catch(() => toast('Copy failed', 'error'));
+}
+
+function copyHermes(id) {
+  const cmd = 'hermes config set model.default ' + id;
+  navigator.clipboard.writeText(cmd).then(() => toast('Copied: ' + cmd)).catch(() => toast('Copy failed', 'error'));
+}
+
+function setFilter(filter, el) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+function sortBy(field) {
+  if (currentSort.field === field) {
+    currentSort.asc = !currentSort.asc;
+  } else {
+    currentSort = { field, asc: field === 'free' ? false : true };
+  }
+  renderTable();
+}
+
+// ── Toast ──
+function toast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, 2500);
+}
+
+// ── Loading ──
+function showLoading(text) {
+  document.getElementById('loadingText').textContent = text;
+  document.getElementById('loadingOverlay').style.display = 'flex';
+  document.getElementById('refreshIcon').textContent = '⏳';
+}
+
+function updateLoadingText(text) {
+  document.getElementById('loadingText').textContent = text;
+}
+
+function hideLoading() {
+  document.getElementById('loadingOverlay').style.display = 'none';
+  document.getElementById('refreshIcon').textContent = '🔄';
+}
+</script>
+
+</body>
+</html>
